@@ -6,8 +6,6 @@ nav,fieldset{max-width:1380px;padding-inline:3%}main{grid-template-columns:minma
 
 button:focus-visible,select:focus-visible { outline:3px solid #235eaa;outline-offset:3px }
 #tip { margin-bottom:12px }
-#grid .drop-add { background:#08776f;color:#fff;border:1px solid #08776f;font-weight:700;min-height:36px;padding:6px 10px;white-space:nowrap }
-#grid .drop-add:hover { background:#005f57 }
 #grid tr.parent td:last-child button:last-child:hover { background:#fce7e7;color:#9b3232 }
 #grid .chapter-actions { white-space:nowrap }
 #grid .drop-cell { padding:9px 12px }
@@ -20,13 +18,25 @@ button:focus-visible,select:focus-visible { outline:3px solid #235eaa;outline-of
   #grid { min-width:0 }
   #grid col:nth-child(1) { width:62px!important }
   #grid col:nth-child(3) { width:42px!important }
-  #grid col:nth-child(4) { width:64px!important }
+  #grid col:nth-child(4) { width:48px!important }
   #grid .chapter-actions button { display:block;margin:3px 0 3px auto;padding-inline:3px;font-size:12px }
   #grid .chapter-actions { padding-right:4px }
   td input { padding-inline:4px }
   .grip { padding-inline:3px }
   .file { padding-left:5px }
   .drop-area small { line-height:1.35 }
+}
+
+#grid .chapter-name { display:flex;align-items:center;gap:6px }
+#grid .chapter-name input { flex:1 1 0;width:0 }
+#grid .chapter-file-button { flex:none;min-height:38px;padding:5px 9px;background:#08776f;color:white;border:1px solid #08776f;white-space:nowrap;font-weight:700 }
+#grid .chapter-file-button:hover { background:#005f57 }
+#grid td:last-child .remove-button { display:inline-grid;place-items:center;vertical-align:middle;width:40px;height:40px;padding:0;margin:0;background:#fff0ee;color:#b42318;border:1px solid #ffdad5 }
+#grid td:last-child .remove-button:hover { background:#ffdcd6;border-color:#f4a79e;color:#8f1710 }
+#grid .remove-button svg { width:19px;height:19px;padding:0;border-radius:0;background:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round }
+@media(max-width:620px) {
+ #grid .chapter-file-button { padding-inline:5px;font-size:13px }
+ #grid td:last-child { padding-right:4px }
 }
 #pdfPanel { margin:0 16px 16px;border:1px solid #d5e1e8;border-radius:10px }
 #pdfPanel summary { cursor:pointer;display:list-item;background:#eaf7f3;color:#075f59;padding:10px 12px;border-radius:9px }
@@ -37,7 +47,7 @@ button:focus-visible,select:focus-visible { outline:3px solid #235eaa;outline-of
 #pdfFrame { width:100%;height:min(64vh,720px);border:none }
 </style>
 <header><nav><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linejoin="round"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg><h1>會議手冊製作室</h1></nav></header>
-<fieldset id=box><main><section><label>會議名稱（輸出檔名）<input id=meeting placeholder="輸入會議名稱"></label><h3>章節與附件<button id=batch>批次匯入</button><button id=add>＋ 新增章節</button></h3><div id=tip>可加入 PDF、JPG／JPEG、PNG、DOCX、TXT。DOCX 正文會重新分頁。批次匯入每個檔案建立一章。拖曳 ⠿ 可排序。</div><div id=importStatus role=status></div><div id=wrap><table id=grid><colgroup><col style="width:90px"><col><col style="width:52px"><col style="width:144px"></colgroup><thead><tr><th>章節</th><th>名稱與附件</th><th>頁數</th><th></th></tr></thead><tbody id=rows></tbody></table></div><div id=float hidden></div><button id=more hidden>＋ 新增章節</button></section>
+<fieldset id=box><main><section><label>會議名稱（輸出檔名）<input id=meeting placeholder="輸入會議名稱"></label><h3>章節與附件<button id=batch>批次匯入</button><button id=add>＋ 新增章節</button></h3><div id=tip>可加入 PDF、JPG／JPEG、PNG、DOCX、TXT。DOCX 正文會重新分頁。批次匯入每個檔案建立一章。拖曳 ⠿ 可排序。</div><div id=importStatus role=status></div><div id=wrap><table id=grid><colgroup><col style="width:90px"><col><col style="width:52px"><col style="width:58px"></colgroup><thead><tr><th>章節</th><th>名稱與附件</th><th>頁數</th><th></th></tr></thead><tbody id=rows></tbody></table></div><div id=float hidden></div><button id=more hidden>＋ 新增章節</button></section>
 <aside><summary>目錄預覽</summary><h2 id=titleText></h2><div id=preview></div><footer><div id=total></div><button id=save>匯出 PDF　↓</button></footer><div id=status role=status></div><details id=pdfPanel><summary>預覽成品 PDF</summary><p id=pdfStatus role=status></p><a id=pdfLink hidden target=_blank rel=noopener>在新分頁開啟 PDF</a><iframe id=pdfFrame title="會議手冊 PDF 預覽" hidden></iframe></details></aside></main></fieldset>
 <script>
 /*
@@ -83,6 +93,22 @@ const {PDFDocument,PDFName:N,PDFHexString:H}=PDFLib,$=s=>document.getElementById
 const title=()=>$('meeting').value.trim().replace(/\.pdf$/i,'').trim()
 function el(parent,type,t=''){let v=document.createElement(type);v.textContent=t;parent.append(v);return v}
 function btn(p,t,f){let b=el(p,'button',t);b.onclick=f;return b}
+function removeButton(parent,label,action){
+ const button=btn(parent,'',action)
+ button.className='remove-button'
+ button.title=label
+ button.setAttribute('aria-label',label)
+ const svgNamespace='http://www.w3.org/2000/svg'
+ const icon=document.createElementNS(svgNamespace,'svg')
+ icon.setAttribute('viewBox','0 0 24 24')
+ icon.setAttribute('aria-hidden','true')
+ icon.setAttribute('focusable','false')
+ const shape=document.createElementNS(svgNamespace,'path')
+ shape.setAttribute('d','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5')
+ icon.append(shape)
+ button.append(icon)
+ return button
+}
 let drag=null
 const inputFormats={pdf:'PDF',jpg:'JPG',jpeg:'JPG',png:'PNG',docx:'DOCX',txt:'TXT'}
 const extension=file=>file.name.split('.').pop().toLowerCase()
@@ -331,16 +357,21 @@ function render(){
  function line(f){let r=el($('rows'),'tr');r.c=c;r.f=f;let first=el(r,'td');grip(first,r,c,f);return r}
  let r=line();r.className='parent'
  btn(r.cells[0],(c.closed?'▸ ':'▾ ')+String(i+1).padStart(2,'0'),()=>{c.closed=!c.closed;render()}).title='展開或收合'
- let inp=el(el(r,'td'),'input');inp.placeholder='章節名稱';inp.maxLength=48;inp.value=c.name;inp.oninput=()=>{c.name=inp.value;preview()}
+ const nameCell=el(r,'td')
+ const nameGroup=el(nameCell,'div');nameGroup.className='chapter-name'
+ let inp=el(nameGroup,'input');
+ const addFiles=btn(nameGroup,'＋ 檔案',()=>pick(c))
+ addFiles.className='chapter-file-button'
+ addFiles.setAttribute('aria-label','加入附件')
+ inp.placeholder='章節名稱';inp.maxLength=48;inp.value=c.name;inp.oninput=()=>{c.name=inp.value;preview()}
  el(r,'td',c.files.reduce((s,f)=>s+f.n,0));let actions=el(r,'td')
- actions.className='chapter-actions';btn(actions,'移除',()=>{if(!c.files.length||confirm('移除此章及所含附件？')){chapters.splice(i,1);render()}})
+ actions.className='chapter-actions';removeButton(actions,'移除章節',()=>{if(!c.files.length||confirm('移除此章及所含附件？')){chapters.splice(i,1);render()}})
  const cell=el(lineEmpty(),'td');cell.colSpan=4;cell.className='drop-cell'
  const area=el(cell,'div');area.className='drop-area'
  el(area,'small','拖放 PDF、圖片、DOCX 或 TXT 到這一章')
- btn(area,'＋ 加入附件',()=>pick(c)).className='drop-add'
  if(c.closed)return
  function lineEmpty(){let r=el($('rows'),'tr');r.c=c;return r}
- c.files.forEach((f,j)=>{let row=line(f);const cell=el(row,'td',f.file.name);cell.className='file';cell.dataset.format=inputFormats[extension(f.file)];el(row,'td',f.n);btn(el(row,'td'),'移除',()=>{c.files.splice(j,1);render()})})
+ c.files.forEach((f,j)=>{let row=line(f);const cell=el(row,'td',f.file.name);cell.className='file';cell.dataset.format=inputFormats[extension(f.file)];el(row,'td',f.n);removeButton(el(row,'td'),'移除附件：'+f.file.name,()=>{c.files.splice(j,1);render()})})
  });preview()
 }
 $('batch').onclick=()=>pick()
